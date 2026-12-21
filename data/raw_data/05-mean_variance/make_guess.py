@@ -25,8 +25,9 @@ OUT = Path(__file__).parent
 #          hp = heat pumps, ccs = CO2 capture, chem = chemical process plants,
 #          ref = refinery equipment, steel = steel plants, cem = cement,
 #          pipe = linear infrastructure, geo = underground/civil works,
-#          hydro = hydro civil works, ship = ships,
-#          ice = combustion engines and exhaust treatment of road vehicles,
+#          hydro = hydro civil works,
+#          ship = marine equipment (ship engines, marine suppliers, vessels),
+#          ice = combustion engines and exhaust treatment of vehicles and ships,
 #          bio = biomass handling, ptx = novel power-to-X integration,
 #          nuc = nuclear-specific
 
@@ -103,6 +104,23 @@ T = {
     "electrode_boiler_DH": (0.12, {"epc": 0.3, "sboil": 0.5, "pe": 0.4}),
     "heat_pump": (0.15, {"mfg": 0.5, "hp": 0.75, "pe": 0.2}),
     "heat_pump_DH": (0.20, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
+    # industrial process heat: boilers like the district heating boilers
+    "natural_gas_boiler_industry": (0.10, {"epc": 0.3, "sboil": 0.6, "therm": 0.4}),
+    "oil_boiler_industry": (0.10, {"epc": 0.3, "sboil": 0.6, "therm": 0.4}),
+    "coal_boiler_industry": (0.10, {"epc": 0.4, "sboil": 0.4, "therm": 0.6}),
+    "biomass_boiler_industry": (0.15, {"epc": 0.3, "sboil": 0.5, "therm": 0.4, "bio": 0.3}),
+    "waste_boiler_industry": (0.15, {"epc": 0.3, "sboil": 0.4, "therm": 0.5, "bio": 0.3}),
+    "electrode_boiler_industry": (0.12, {"epc": 0.3, "sboil": 0.5, "pe": 0.4}),
+    # industrial heat pumps: the sd grows with the supply temperature (less
+    # mature); the heat source (water or waste heat) does not change the sd
+    "heat_pump_industry_0_100_water": (0.20, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
+    "heat_pump_industry_0_100_waste_heat": (0.20, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
+    "heat_pump_industry_100_150_water": (0.30, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
+    "heat_pump_industry_100_150_waste_heat": (0.30, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
+    "heat_pump_industry_150_200_water": (0.40, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
+    "heat_pump_industry_150_200_waste_heat": (0.40, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
+    # heat exchangers and pipes that feed industrial waste heat into district heating
+    "waste_heat_integration_DH": (0.20, {"epc": 0.5, "pipe": 0.6}),
     # hydrogen, fuels and chemicals
     "electrolysis": (0.35, {"mfg": 0.3, "pe": 0.4, "h2": 0.75}),
     "SMR": (0.12, {"epc": 0.4, "chem": 0.75}),
@@ -139,6 +157,27 @@ T = {
     "biomass_to_cement_fuel": (0.15, {"epc": 0.3, "cem": 0.7, "bio": 0.3}),
     "waste_to_cement_fuel": (0.15, {"epc": 0.3, "cem": 0.7, "bio": 0.3}),
     "hydrogen_to_cement_fuel": (0.35, {"epc": 0.3, "cem": 0.6, "ptx": 0.4, "h2": 0.2}),
+    "cement_production": (0.10, {"epc": 0.5, "cem": 0.75}),  # replaces cement_kiln
+    "natural_gas_to_cement_fuel": (0.08, {"epc": 0.3, "cem": 0.8}),
+    "oil_to_cement_fuel": (0.08, {"epc": 0.3, "cem": 0.8}),
+    # carbon capture at glass and ceramic furnaces, like cement_post_comb
+    "glass_post_comb": (0.40, {"epc": 0.4, "ccs": 0.75}),
+    "ceramic_post_comb": (0.40, {"epc": 0.4, "ccs": 0.75}),
+    # no capex in ZEN-Europe yet, so these values have no effect; guessed like
+    # the corresponding cement technologies in case capex is added later
+    "glass_production": (0.10, {"epc": 0.5}),
+    "ceramic_production": (0.10, {"epc": 0.5}),
+    "food_production": (0.10, {"epc": 0.5}),
+    "paper_production": (0.10, {"epc": 0.5}),
+    "heat_industry_temp_conversion_100": (0.10, {"epc": 0.5}),
+    "heat_industry_temp_conversion_150": (0.10, {"epc": 0.5}),
+    "heat_industry_temp_conversion_rwh": (0.10, {"epc": 0.5}),
+    "natural_gas_to_glass_fuel": (0.08, {"epc": 0.3, "sboil": 0.5}),
+    "natural_gas_to_ceramic_fuel": (0.08, {"epc": 0.3, "sboil": 0.5}),
+    "hydrogen_to_glass_fuel": (0.35, {"epc": 0.3, "ptx": 0.4, "h2": 0.2}),
+    "hydrogen_to_ceramic_fuel": (0.35, {"epc": 0.3, "ptx": 0.4, "h2": 0.2}),
+    "electricity_to_glass_fuel": (0.20, {"epc": 0.3, "pe": 0.4}),
+    "electricity_to_ceramic_fuel": (0.20, {"epc": 0.3, "pe": 0.4}),
     # vehicles and ships: the relative sd depends only on the powertrain type
     # (see SD_POWERTRAIN), the loadings on the vehicle type
     "ICE_petrol": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.85}),
@@ -147,10 +186,13 @@ T = {
     "HDT_diesel": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.8}),
     "HDT_BET": (SD_POWERTRAIN["battery_electric"], {"mfg": 0.2, "batt": 0.8, "pe": 0.3}),
     "HDT_FCEV": (SD_POWERTRAIN["fuel_cell"], {"mfg": 0.2, "h2": 0.75, "pe": 0.3, "batt": 0.2}),
-    "diesel_ICE_ship": (SD_POWERTRAIN["combustion_engine"], {"epc": 0.3, "ship": 0.85}),
-    "methanol_ICE_ship": (SD_POWERTRAIN["methanol_engine"], {"epc": 0.3, "ship": 0.8, "ptx": 0.2}),
-    "ammonia_ICE_ship": (SD_POWERTRAIN["ammonia_engine"], {"epc": 0.3, "ship": 0.7, "ptx": 0.4}),
-    "hydrogen_FC_ship": (SD_POWERTRAIN["fuel_cell"], {"epc": 0.2, "ship": 0.6, "h2": 0.6}),
+    # ships: the capex is the propulsion system and fuel storage (no hull, no
+    # construction), so ships load on the same powertrain factors as road
+    # vehicles (ice, h2, pe) plus "ship" for marine-specific engines and suppliers
+    "diesel_ICE_ship": (SD_POWERTRAIN["combustion_engine"], {"ice": 0.6, "ship": 0.5}),
+    "methanol_ICE_ship": (SD_POWERTRAIN["methanol_engine"], {"ice": 0.5, "ship": 0.5, "ptx": 0.3}),
+    "ammonia_ICE_ship": (SD_POWERTRAIN["ammonia_engine"], {"ice": 0.4, "ship": 0.5, "ptx": 0.5}),
+    "hydrogen_FC_ship": (SD_POWERTRAIN["fuel_cell"], {"h2": 0.75, "pe": 0.3, "ship": 0.4}),
 }
 
 # carrier: (relative_sd of the import price, {factor: loading})
@@ -190,6 +232,18 @@ C_ = {
     "passenger_mileage": (0.0, {}),
     "truck_mileage": (0.0, {}),
     "shipping": (0.0, {}),
+    # industrial products and process heat (not imported)
+    "cement_fuel": (0.0, {}),
+    "ceramic": (0.0, {}),
+    "ceramic_fuel": (0.0, {}),
+    "food": (0.0, {}),
+    "glass": (0.0, {}),
+    "glass_fuel": (0.0, {}),
+    "heat_industry_0_100": (0.0, {}),
+    "heat_industry_100_150": (0.0, {}),
+    "heat_industry_150_200": (0.0, {}),
+    "paper": (0.0, {}),
+    "recoverable_waste_heat": (0.0, {}),
 }
 
 

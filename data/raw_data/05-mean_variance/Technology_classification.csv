@@ -86,3 +86,34 @@ natural_gas_storage,Incumbent,9,Underground storage
 salt_cavern_storage,Salt cavern storage,,Underground storage
 wind_offshore,NA,9,Wind Technologies
 wind_onshore,NA,9,Wind Technologies
+natural_gas_boiler_industry,Incumbent,9,Combustion Boilers
+oil_boiler_industry,Incumbent,9,Combustion Boilers
+coal_boiler_industry,Incumbent,9,Combustion Boilers
+waste_boiler_industry,Incumbent,9,Combustion Boilers
+biomass_boiler_industry,NA,9,Combustion Boilers
+electrode_boiler_industry,NA,9,Electrode boilers
+heat_pump_industry_0_100_water,NA,9,Heat pumps
+heat_pump_industry_0_100_waste_heat,NA,9,Heat pumps
+heat_pump_industry_100_150_water,NA,7,Heat pumps
+heat_pump_industry_100_150_waste_heat,NA,7,Heat pumps
+heat_pump_industry_150_200_water,NA,6,Heat pumps
+heat_pump_industry_150_200_waste_heat,NA,6,Heat pumps
+cement_production,Incumbent,9,Combustors
+natural_gas_to_cement_fuel,Incumbent,9,Combustors
+oil_to_cement_fuel,Incumbent,9,Combustors
+natural_gas_to_glass_fuel,Incumbent,9,Combustors
+natural_gas_to_ceramic_fuel,Incumbent,9,Combustors
+hydrogen_to_glass_fuel,NA,6,Combustors
+hydrogen_to_ceramic_fuel,NA,6,Combustors
+electricity_to_glass_fuel,NA,8,Other
+electricity_to_ceramic_fuel,NA,7,Other
+glass_post_comb,NA,7,Post combustion
+ceramic_post_comb,NA,7,Post combustion
+glass_production,Incumbent,9,Other
+ceramic_production,Incumbent,9,Other
+food_production,Incumbent,9,Other
+paper_production,Incumbent,9,Other
+heat_industry_temp_conversion_100,Incumbent,9,Other
+heat_industry_temp_conversion_150,Incumbent,9,Other
+heat_industry_temp_conversion_rwh,Incumbent,9,Other
+waste_heat_integration_DH,Incumbent,9,Other
