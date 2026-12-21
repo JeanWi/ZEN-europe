@@ -424,7 +424,10 @@ class ExistingVehicleCapacity(DatasetCollection):
                     f"The specific conversion CAPEX of {element.name} is sourced from "
                     f"the ICCT (2023) dataset for the 5-LH truck model ({source}). "
                     "It is obtained by dividing the total CAPEX of the truck by "
-                    "the total mileage demand, adjusted for the peak demand share."
+                    "the total mileage demand, adjusted for the peak demand share. "
+                    "The cost of the glider (driveline, cab, chassis and "
+                    "assembly, Tab A16), which is the same for every truck, is "
+                    "not included."
                 ),
                 metadata=self.metadata,
             ),

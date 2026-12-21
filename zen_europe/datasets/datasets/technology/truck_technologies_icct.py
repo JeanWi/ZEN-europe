@@ -34,6 +34,11 @@ class TruckTechnologiesICCT(Dataset[dict[str, pd.DataFrame]]):
     # tkm/h, Tab 6
     HOURLY_TONNE_MILEAGE = ANNUAL_MILEAGE / Constants.HOURS_PER_YEAR * PAYLOAD
     MONEY_YEAR = 2022
+    # Direct manufacturing cost of the glider (driveline, cab, chassis 20,700 €
+    # + assembly 8,050 €) of the 5-LH truck, Tab A16 ("zero-emission chassis").
+    # ICCT build the zero-emission trucks from this chassis plus their
+    # powertrain components, and the diesel truck contains the same chassis.
+    GLIDER_COST = 28750  # €
 
     def __init__(self, source_path: Path | str | None = None):
         super().__init__(source_path=source_path)
@@ -202,6 +207,10 @@ class TruckTechnologiesICCT(Dataset[dict[str, pd.DataFrame]]):
         Get the specific conversion capital expenditure (CAPEX) of the specified
         conversion technology element.
 
+        The cost of the glider (``GLIDER_COST``) is not included: it is the same
+        for every truck, so only the powertrain-specific part of the truck is a
+        cost that depends on the choice of technology.
+
         Args:
             element (ConversionTechnology): The conversion technology element for which
                 to get the specific conversion CAPEX.
@@ -225,6 +234,7 @@ class TruckTechnologiesICCT(Dataset[dict[str, pd.DataFrame]]):
                 f"Specific conversion CAPEX for {element.name} is not defined."
             )
         data = pd.Series(capex_specific_conversion[element.name], dtype=float)
+        data = data - self.GLIDER_COST
         data = interpolate_missing_years(data)
         data = data / self.HOURLY_TONNE_MILEAGE
         inflation = self.get_inflation_rate(
