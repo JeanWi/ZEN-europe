@@ -152,13 +152,17 @@ _OUTPUT_COLUMNS = [
     "capex",
     "capex_bat_cur",
     "capex_bat_fut",
+    "capex_glider",
     "vopex",
     "conversion_factor_electricity",
     "conversion_factor_fuel",
 ]
 # The parameters that are monetary and therefore have to be rebased from the
 # money year of Cox et al. to the configured price year.
-_COST_COLUMNS = ["capex", "capex_bat_cur", "capex_bat_fut", "vopex"]
+_COST_COLUMNS = ["capex", "capex_bat_cur", "capex_bat_fut", "capex_glider", "vopex"]
+# The cost components of the glider (body, chassis, interior). Cox et al. use
+# the same glider for every powertrain of a size class.
+_GLIDER_COST = ["glider cost", "lightweighting cost"]
 
 # The parameter that gives the demand of an input carrier per vehicle
 # kilometre. Every fuel is covered by the same tank-to-wheel figure, since a
@@ -680,6 +684,10 @@ class PassengerCarsCox(Dataset[pd.DataFrame]):
                 )
                 / mileage
                 / markup
+            )
+            # the part of capex that is the same for every powertrain
+            parameters.loc[technology, "capex_glider"] = (
+                sum(car[cost] for cost in _GLIDER_COST) / mileage / markup
             )
             parameters.loc[technology, "vopex"] = car["maintenance cost"] / markup
             parameters.loc[technology, "conversion_factor_electricity"] = (

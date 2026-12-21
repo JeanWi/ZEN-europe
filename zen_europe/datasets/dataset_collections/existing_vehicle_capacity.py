@@ -303,6 +303,10 @@ class ExistingVehicleCapacity(DatasetCollection):
         cars whose battery dominates their cost get a cost evolution rather
         than a single value, since the battery cost falls towards 2040.
 
+        The cost of the glider (body, chassis, interior) is not included: it
+        is the same for every powertrain, so only the powertrain-specific part
+        of the car is a cost that depends on the choice of technology.
+
         Args:
             element (ConversionTechnology): The conversion technology element
                 for which to get the specific conversion CAPEX.
@@ -317,7 +321,7 @@ class ExistingVehicleCapacity(DatasetCollection):
         peak_demand_share = passenger_transport_db._get_peak_demand_share(
             element=passenger_mileage
         )
-        capex = cars.get_cost(element, "capex")
+        capex = cars.get_cost(element, "capex") - cars.get_cost(element, "capex_glider")
 
         df: pd.DataFrame | pd.Series | None
         if not element.settings.cost.use_learning_curves:
@@ -357,6 +361,8 @@ class ExistingVehicleCapacity(DatasetCollection):
                         if element.name in _BATTERY_CARS
                         else ""
                     )
+                    + " The cost of the glider (body, chassis, interior), "
+                    "which is the same for every powertrain, is not included."
                 ),
                 metadata=self.metadata,
             ),

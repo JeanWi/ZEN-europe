@@ -87,6 +87,9 @@ class ICE_petrol(ConversionTechnology):
         """
         Sets the specific conversion CAPEX of ICE petrol.
 
+        The glider (body, chassis, interior) is not included: it costs the same
+        for every passenger car, so only the powertrain-specific part of the
+        car is a cost that depends on the choice of technology.
         """
         vehicle_capacity = ExistingVehicleCapacity(
             settings=self.model.settings, source_path=self.source_path
