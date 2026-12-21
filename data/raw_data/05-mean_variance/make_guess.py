@@ -25,9 +25,36 @@ OUT = Path(__file__).parent
 #          hp = heat pumps, ccs = CO2 capture, chem = chemical process plants,
 #          ref = refinery equipment, steel = steel plants, cem = cement,
 #          pipe = linear infrastructure, geo = underground/civil works,
-#          hydro = hydro civil works, veh = road vehicles, ship = ships,
+#          hydro = hydro civil works, ship = ships,
+#          ice = combustion engines and exhaust treatment of road vehicles,
 #          bio = biomass handling, ptx = novel power-to-X integration,
 #          nuc = nuclear-specific
+
+# Relative sd of the capex of cars, trucks and ships, per powertrain type.
+# The capex of all three only contains the powertrain: cars and trucks without
+# the glider (body, chassis, cab; the same for every powertrain, see BEV.py and
+# truck_technologies_icct.py), ships only the propulsion system and fuel
+# storage (Korberg et al. 2021). So the same powertrain gets the same sd,
+# whether it is in a car, a truck or a ship.
+SD_POWERTRAIN = {
+    # diesel / petrol engines: mature, but the 2050 cost depends on shrinking
+    # production volumes and emission rules. Cox et al. (2020) give a wide range
+    # for cars (18 / 27 / 110 €/kW), stretched by premium engines.
+    "combustion_engine": 0.20,
+    # mostly the battery: Cox et al. 60 / 90 / 180 €/kWh in 2040 (about 28 %),
+    # ICCT (2023) 55 €/kWh in 2040 for trucks; e-drive and power electronics
+    # are cheaper and less uncertain
+    "battery_electric": 0.25,
+    # fuel cell (ICCT: 100 €/kW in 2040, from 460 €/kW in 2022) and hydrogen
+    # tanks: still far from mass production
+    "fuel_cell": 0.40,
+    # combustion engine with a methanol fuel system; dual-fuel engines are
+    # commercially available
+    "methanol_engine": 0.25,
+    # first ammonia engines are only being demonstrated
+    "ammonia_engine": 0.35,
+}
+
 T = {
     # power
     "photovoltaics": (0.15, {"mfg": 0.5, "solar": 0.6, "pe": 0.3}),
@@ -112,19 +139,18 @@ T = {
     "biomass_to_cement_fuel": (0.15, {"epc": 0.3, "cem": 0.7, "bio": 0.3}),
     "waste_to_cement_fuel": (0.15, {"epc": 0.3, "cem": 0.7, "bio": 0.3}),
     "hydrogen_to_cement_fuel": (0.35, {"epc": 0.3, "cem": 0.6, "ptx": 0.4, "h2": 0.2}),
-    # vehicles and ships
-    # vehicles: the fleet capex is huge, so only the powertrain-related part is
-    # uncertain (low sd) and the shared vehicle body makes them highly correlated
-    "ICE_petrol": (0.03, {"mfg": 0.2, "veh": 0.97}),
-    "ICE_diesel": (0.03, {"mfg": 0.2, "veh": 0.97}),
-    "BEV": (0.06, {"mfg": 0.2, "veh": 0.85, "batt": 0.45}),
-    "HDT_diesel": (0.03, {"mfg": 0.2, "veh": 0.9}),
-    "HDT_BET": (0.08, {"mfg": 0.2, "veh": 0.75, "batt": 0.55}),
-    "HDT_FCEV": (0.12, {"mfg": 0.2, "veh": 0.7, "h2": 0.6, "pe": 0.1}),
-    "diesel_ICE_ship": (0.08, {"epc": 0.3, "ship": 0.85}),
-    "methanol_ICE_ship": (0.20, {"epc": 0.3, "ship": 0.8, "ptx": 0.2}),
-    "ammonia_ICE_ship": (0.35, {"epc": 0.3, "ship": 0.7, "ptx": 0.4}),
-    "hydrogen_FC_ship": (0.45, {"epc": 0.2, "ship": 0.6, "h2": 0.6}),
+    # vehicles and ships: the relative sd depends only on the powertrain type
+    # (see SD_POWERTRAIN), the loadings on the vehicle type
+    "ICE_petrol": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.85}),
+    "ICE_diesel": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.85}),
+    "BEV": (SD_POWERTRAIN["battery_electric"], {"mfg": 0.2, "batt": 0.8, "pe": 0.4}),
+    "HDT_diesel": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.8}),
+    "HDT_BET": (SD_POWERTRAIN["battery_electric"], {"mfg": 0.2, "batt": 0.8, "pe": 0.3}),
+    "HDT_FCEV": (SD_POWERTRAIN["fuel_cell"], {"mfg": 0.2, "h2": 0.75, "pe": 0.3, "batt": 0.2}),
+    "diesel_ICE_ship": (SD_POWERTRAIN["combustion_engine"], {"epc": 0.3, "ship": 0.85}),
+    "methanol_ICE_ship": (SD_POWERTRAIN["methanol_engine"], {"epc": 0.3, "ship": 0.8, "ptx": 0.2}),
+    "ammonia_ICE_ship": (SD_POWERTRAIN["ammonia_engine"], {"epc": 0.3, "ship": 0.7, "ptx": 0.4}),
+    "hydrogen_FC_ship": (SD_POWERTRAIN["fuel_cell"], {"epc": 0.2, "ship": 0.6, "h2": 0.6}),
 }
 
 # carrier: (relative_sd of the import price, {factor: loading})
