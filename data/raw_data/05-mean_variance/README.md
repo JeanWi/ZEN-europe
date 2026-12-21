@@ -28,7 +28,7 @@ settings:
 | `correlation_technology_guess.csv`      | Rough guess of the capex correlation (technology x technology), used with `technology_relative_sd_source: guess`. Built as `L Lᵀ` (ones on the diagonal) from guessed loadings `L` of each technology on common cost drivers (construction/EPC, mass manufacturing, batteries, H2 stacks, wind, solar, thermal plants, CCS, chemical plants, pipelines, combustion engines, ships, ...), so it is positive semi-definite. |
 | `relative_sd_import_price_guess.csv`    | Rough guess of the relative sd of the import price per carrier, used with `import_price_relative_sd_source: guess`. Non-imported carriers (demands, heat, transport services, carbon) get 0. |
 | `correlation_import_price_guess.csv`    | Rough guess of the import price correlation (carrier x carrier), used with `import_price_relative_sd_source: guess`. Built like the technology matrix from loadings on price drivers (general energy price, oil, gas, coal, hydrogen, biomass, materials, electricity). |
-| `make_guess.py`                         | Script that writes the four `*_guess.csv` files from the guessed sds and loadings it contains. Edit the values there and run `python make_guess.py` to regenerate. |
+| `make_guess.py`                         | Script that writes the four `*_guess.csv` files from the guessed sds and loadings it contains. Edit the values there and run `python make_guess.py` to regenerate. The sds are for 2050 (larger for technologies that are still getting cheaper, e.g. PV, wind, heat pumps, batteries); road vehicles share an automotive factor, and all technologies a common factor (every pair correlated with at least 0.2). |
 | `spatial_correlation_technology.csv`    | Spatial correlation of the capex per technology: correlation between two different locations, in [0, 1] (1 = same cost everywhere, 0 = independent). Optional; missing technologies get `technology_spatial_correlation_default`. Currently all 1.0 (placeholder = previous assumption). |
 
 ## Calculation
@@ -40,10 +40,11 @@ settings:
     and trucks contains no glider (body, chassis, cab), which is the same for
     every powertrain, and the capex of ships only contains the propulsion
     system. So cars, trucks and ships get one sd per powertrain type
-    (`SD_POWERTRAIN` in `make_guess.py`): combustion engine 20 %, battery
-    electric 25 %, fuel cell 40 %, methanol engine 25 %, ammonia engine 35 %.
+    (`SD_POWERTRAIN` in `make_guess.py`): combustion engine 15 %, battery
+    electric 30 %, fuel cell 40 %, methanol engine 25 %, ammonia engine 35 %.
     Vehicles are correlated through their powertrain (combustion engines,
-    batteries, fuel cells), not through a shared body.
+    batteries, fuel cells) and, for road vehicles, through the automotive
+    industry, not through a shared body.
 - **Correlation of technology capex** (`zen_europe/mean_variance/correlation.py`):
   `guess`: matrix of `correlation_technology_guess.csv`. `trl`: cosine similarity of feature vectors with weight 0.9 for the primary
   technology class and 0.3 for every input/output carrier of the technology.

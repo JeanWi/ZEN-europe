@@ -7,8 +7,13 @@ Writes next to this script:
   (used with ``import_price_relative_sd_source: guess``)
 The values are rough guesses without data search. Run: python make_guess.py
 
+The sds are for 2050: technologies that are still getting cheaper get a larger
+sd than today's cost-estimate accuracy, since the cost reduction until 2050 is
+uncertain.
+
 Correlation = L L^T with ones on the diagonal, L = guessed loadings on common
 cost drivers (row sum of squares <= 1) -> positive semi-definite by construction.
+All technologies additionally load on a common factor (see add_common_factor).
 """
 from pathlib import Path
 import numpy as np
@@ -28,6 +33,8 @@ OUT = Path(__file__).parent
 #          hydro = hydro civil works,
 #          ship = marine equipment (ship engines, marine suppliers, vessels),
 #          ice = combustion engines and exhaust treatment of vehicles and ships,
+#          auto = automotive industry of road vehicles (manufacturers, supply
+#                 chain, electronics), whatever their powertrain,
 #          bio = biomass handling, ptx = novel power-to-X integration,
 #          nuc = nuclear-specific
 
@@ -38,14 +45,12 @@ OUT = Path(__file__).parent
 # storage (Korberg et al. 2021). So the same powertrain gets the same sd,
 # whether it is in a car, a truck or a ship.
 SD_POWERTRAIN = {
-    # diesel / petrol engines: mature, but the 2050 cost depends on shrinking
-    # production volumes and emission rules. Cox et al. (2020) give a wide range
-    # for cars (18 / 27 / 110 €/kW), stretched by premium engines.
-    "combustion_engine": 0.20,
+    # diesel / petrol engines: mature technology. Cox et al. (2020) give a wide
+    # range for cars (18 / 27 / 110 €/kW), but it is stretched by premium engines.
+    "combustion_engine": 0.15,
     # mostly the battery: Cox et al. 60 / 90 / 180 €/kWh in 2040 (about 28 %),
-    # ICCT (2023) 55 €/kWh in 2040 for trucks; e-drive and power electronics
-    # are cheaper and less uncertain
-    "battery_electric": 0.25,
+    # ICCT (2023) 55 €/kWh in 2040 for trucks; the same sd as battery storage
+    "battery_electric": 0.30,
     # fuel cell (ICCT: 100 €/kW in 2040, from 460 €/kW in 2022) and hydrogen
     # tanks: still far from mass production
     "fuel_cell": 0.40,
@@ -58,9 +63,9 @@ SD_POWERTRAIN = {
 
 T = {
     # power
-    "photovoltaics": (0.15, {"mfg": 0.5, "solar": 0.6, "pe": 0.3}),
-    "wind_onshore": (0.15, {"mfg": 0.4, "wind": 0.7, "epc": 0.2}),
-    "wind_offshore": (0.25, {"mfg": 0.3, "wind": 0.6, "epc": 0.4, "ship": 0.2}),
+    "photovoltaics": (0.25, {"mfg": 0.5, "solar": 0.6, "pe": 0.3}),
+    "wind_onshore": (0.20, {"mfg": 0.4, "wind": 0.7, "epc": 0.2}),
+    "wind_offshore": (0.30, {"mfg": 0.3, "wind": 0.6, "epc": 0.4, "ship": 0.2}),
     "natural_gas_turbine": (0.12, {"epc": 0.4, "therm": 0.7}),
     "natural_gas_turbine_CCS": (0.35, {"epc": 0.4, "therm": 0.5, "ccs": 0.6}),
     "hard_coal_plant": (0.12, {"epc": 0.5, "therm": 0.7}),
@@ -75,7 +80,7 @@ T = {
     "pumped_hydro": (0.30, {"epc": 0.5, "hydro": 0.7, "geo": 0.2}),
     "fuel_cell": (0.35, {"mfg": 0.3, "pe": 0.4, "h2": 0.7}),
     # storage
-    "battery": (0.25, {"mfg": 0.4, "pe": 0.4, "batt": 0.75}),
+    "battery": (0.30, {"mfg": 0.4, "pe": 0.4, "batt": 0.75}),
     "natural_gas_storage": (0.20, {"epc": 0.4, "geo": 0.8}),
     "salt_cavern_storage": (0.30, {"epc": 0.4, "geo": 0.8}),
     "carbon_storage": (0.45, {"epc": 0.3, "geo": 0.6, "ccs": 0.5}),
@@ -102,8 +107,8 @@ T = {
     "biomass_boiler_DH": (0.15, {"epc": 0.3, "sboil": 0.5, "therm": 0.4, "bio": 0.3}),
     "waste_boiler_DH": (0.15, {"epc": 0.3, "sboil": 0.4, "therm": 0.5, "bio": 0.3}),
     "electrode_boiler_DH": (0.12, {"epc": 0.3, "sboil": 0.5, "pe": 0.4}),
-    "heat_pump": (0.15, {"mfg": 0.5, "hp": 0.75, "pe": 0.2}),
-    "heat_pump_DH": (0.20, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
+    "heat_pump": (0.20, {"mfg": 0.5, "hp": 0.75, "pe": 0.2}),
+    "heat_pump_DH": (0.25, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
     # industrial process heat: boilers like the district heating boilers
     "natural_gas_boiler_industry": (0.10, {"epc": 0.3, "sboil": 0.6, "therm": 0.4}),
     "oil_boiler_industry": (0.10, {"epc": 0.3, "sboil": 0.6, "therm": 0.4}),
@@ -113,8 +118,8 @@ T = {
     "electrode_boiler_industry": (0.12, {"epc": 0.3, "sboil": 0.5, "pe": 0.4}),
     # industrial heat pumps: the sd grows with the supply temperature (less
     # mature); the heat source (water or waste heat) does not change the sd
-    "heat_pump_industry_0_100_water": (0.20, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
-    "heat_pump_industry_0_100_waste_heat": (0.20, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
+    "heat_pump_industry_0_100_water": (0.25, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
+    "heat_pump_industry_0_100_waste_heat": (0.25, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
     "heat_pump_industry_100_150_water": (0.30, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
     "heat_pump_industry_100_150_waste_heat": (0.30, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
     "heat_pump_industry_150_200_water": (0.40, {"epc": 0.3, "mfg": 0.3, "hp": 0.7, "pe": 0.2}),
@@ -180,12 +185,12 @@ T = {
     "electricity_to_ceramic_fuel": (0.20, {"epc": 0.3, "pe": 0.4}),
     # vehicles and ships: the relative sd depends only on the powertrain type
     # (see SD_POWERTRAIN), the loadings on the vehicle type
-    "ICE_petrol": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.85}),
-    "ICE_diesel": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.85}),
-    "BEV": (SD_POWERTRAIN["battery_electric"], {"mfg": 0.2, "batt": 0.8, "pe": 0.4}),
-    "HDT_diesel": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.8}),
-    "HDT_BET": (SD_POWERTRAIN["battery_electric"], {"mfg": 0.2, "batt": 0.8, "pe": 0.3}),
-    "HDT_FCEV": (SD_POWERTRAIN["fuel_cell"], {"mfg": 0.2, "h2": 0.75, "pe": 0.3, "batt": 0.2}),
+    "ICE_petrol": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.85, "auto": 0.4}),
+    "ICE_diesel": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.85, "auto": 0.4}),
+    "BEV": (SD_POWERTRAIN["battery_electric"], {"mfg": 0.2, "batt": 0.8, "pe": 0.4, "auto": 0.4}),
+    "HDT_diesel": (SD_POWERTRAIN["combustion_engine"], {"mfg": 0.3, "ice": 0.8, "auto": 0.4}),
+    "HDT_BET": (SD_POWERTRAIN["battery_electric"], {"mfg": 0.2, "batt": 0.8, "pe": 0.3, "auto": 0.4}),
+    "HDT_FCEV": (SD_POWERTRAIN["fuel_cell"], {"mfg": 0.2, "h2": 0.75, "pe": 0.3, "batt": 0.2, "auto": 0.4}),
     # ships: the capex is the propulsion system and fuel storage (no hull, no
     # construction), so ships load on the same powertrain factors as road
     # vehicles (ice, h2, pe) plus "ship" for marine-specific engines and suppliers
@@ -194,6 +199,29 @@ T = {
     "ammonia_ICE_ship": (SD_POWERTRAIN["ammonia_engine"], {"ice": 0.4, "ship": 0.5, "ptx": 0.5}),
     "hydrogen_FC_ship": (SD_POWERTRAIN["fuel_cell"], {"h2": 0.75, "pe": 0.3, "ship": 0.4}),
 }
+
+# All technologies share common cost drivers (material prices, wages,
+# construction cost, general price level): every pair of technologies is
+# correlated with at least COMMON_LOADING² (0.2).
+COMMON_LOADING = 0.45
+
+
+def add_common_factor(technologies: dict) -> dict:
+    """Add the loading COMMON_LOADING on the factor "common" to every technology.
+
+    The other loadings are scaled with sqrt(1 - COMMON_LOADING²), so that the
+    row sum of squares stays <= 1.
+    """
+    scale_of_other_loadings = (1 - COMMON_LOADING**2) ** 0.5
+    with_common_factor = {}
+    for technology, (relative_sd, loadings) in technologies.items():
+        loadings = {
+            factor: loading * scale_of_other_loadings
+            for factor, loading in loadings.items()
+        }
+        loadings["common"] = COMMON_LOADING
+        with_common_factor[technology] = (relative_sd, loadings)
+    return with_common_factor
 
 # carrier: (relative_sd of the import price, {factor: loading})
 # factors: energy = general fossil energy price level, oil = crude oil and products,
@@ -269,7 +297,7 @@ def write_guess(entries: dict, element: str, name: str) -> pd.DataFrame:
     return corr
 
 
-corr = write_guess(T, "technology", "technology")
+corr = write_guess(add_common_factor(T), "technology", "technology")
 for a, b in [("BEV", "HDT_BET"), ("electrolysis", "fuel_cell"), ("wind_onshore", "wind_offshore"),
              ("photovoltaics", "wind_onshore"), ("nuclear", "hard_coal_plant"), ("SMR", "haber_bosch"),
              ("photovoltaics", "nuclear"), ("battery", "BEV"), ("BEV", "ICE_petrol"), ("ICE_petrol", "ICE_diesel"), ("BEV", "photovoltaics")]:
